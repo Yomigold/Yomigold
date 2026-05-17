@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ledgr — Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .dash-grid {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 1.5rem;
+      align-items: start;
+    }
+    .activity-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--r); overflow: hidden;
+    }
+    .activity-header {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      font-size: .875rem; font-weight: 600;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .activity-list { padding: .5rem 0; }
+    .activity-row {
+      display: flex; align-items: flex-start; gap: .85rem;
+      padding: .7rem 1.25rem;
+      transition: background .15s; cursor: default;
+    }
+    .activity-row:hover { background: rgba(255,255,255,.025); }
+    .activity-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      margin-top: 5px; flex-shrink: 0;
+    }
+    .dot-listed    { background: var(--listed); }
+    .dot-available { background: var(--available); }
+    .dot-sold      { background: var(--sold); }
+    .activity-name { font-size: .8125rem; font-weight: 500; margin-bottom: .15rem; }
+    .activity-meta { font-size: .72rem; color: var(--text3); }
+    .stat-trend { font-size: .72rem; margin-top: .3rem; }
+    .stat-trend.up   { color: var(--available); }
+    .stat-trend.down { color: var(--danger); }
+    @media (max-width: 900px) {
+      .dash-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-brand">
+    <span class="nav-logo">LEDGR</span>
+    <span class="nav-sub">Inventory</span>
+  </div>
+  <div class="nav-links">
+    <a href="index.html" class="nav-link active">
+      <svg viewBox="0 0 20 20" fill="currentColor" width="15" height="15"><path d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zM3 10a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H4a1 1 0 01-1-1v-6zM14 9a1 1 0 00-1 1v6a1 1 0 001 1h2a1 1 0 001-1v-6a1 1 0 00-1-1h-2z"/></svg>
+      Dashboard
+    </a>
+    <a href="inventory.html" class="nav-link">
+      <svg viewBox="0 0 20 20" fill="currentColor" width="15" height="15"><path d="M5 3a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2V5a2 2 0 00-2-2H5zM5 11a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2v-2a2 2 0 00-2-2H5zM11 5a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V5zM11 13a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+      Inventory
+    </a>
+    <a href="notifications.html" class="nav-link" id="notifLink">
+      <svg viewBox="0 0 20 20" fill="currentColor" width="15" height="15"><path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-3-3h6a3 3 0 01-3 3z"/></svg>
+      Alerts
+      <span class="notif-badge" hidden></span>
+    </a>
+  </div>
+</nav>
+
+<main class="main">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Dashboard</h1>
+      <p class="page-sub">Your inventory at a glance</p>
+    </div>
+    <a href="add.html" class="btn btn-primary">
+      <svg viewBox="0 0 20 20" fill="currentColor" width="15" height="15"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd"/></svg>
+      Add Item
+    </a>
+  </header>
+
+  <div class="stats-grid" id="statsGrid"></div>
+
+  <div class="dash-grid">
+    <section class="section">
+      <div class="section-header">
+        <h2 class="section-title">Recent Items</h2>
+        <a href="inventory.html" class="link-more">View all →</a>
+      </div>
+      <div class="items-grid" id="recentItems"></div>
+    </section>
+
+    <aside>
+      <div class="activity-card">
+        <div class="activity-header">
+          <span>Activity Feed</span>
+          <a href="notifications.html" class="link-more" style="font-size:.75rem">See all</a>
+        </div>
+        <div class="activity-list" id="activityList"></div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script src="ledgr.js"></script>
+<script>
+  seedIfEmpty();
+  refreshNavBadge();
+
+  function renderStats() {
+    const s = getStats();
+    document.getElementById('statsGrid').innerHTML = `
+      <div class="stat-card">
+        <div class="stat-label">Total Items</div>
+        <div class="stat-value">${s.total}</div>
+      </div>
+      <div class="stat-card c-list">
+        <div class="stat-label">Listed</div>
+        <div class="stat-value">${s.listed}</div>
+      </div>
+      <div class="stat-card c-avail">
+        <div class="stat-label">Available</div>
+        <div class="stat-value">${s.available}</div>
+      </div>
+      <div class="stat-card c-sold">
+        <div class="stat-label">Sold</div>
+        <div class="stat-value">${s.sold}</div>
+      </div>
+      <div class="stat-card c-gold">
+        <div class="stat-label">Total Cost Base</div>
+        <div class="stat-value" style="font-size:1.25rem">${formatSGD(s.revenue)}</div>
+      </div>
+      <div class="stat-card c-gold">
+        <div class="stat-label">Total SGD Margin</div>
+        <div class="stat-value" style="font-size:1.25rem">${formatSGD(s.margin)}</div>
+      </div>
+    `;
+  }
+
+  function renderRecent() {
+    const items = getItems().slice(0, 6);
+    const el = document.getElementById('recentItems');
+    if (!items.length) {
+      el.innerHTML = `<div class="empty"><svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5 3a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2V5a2 2 0 00-2-2H5zm0 2h10v7h-2l-1 2H8l-1-2H5V5z" clip-rule="evenodd"/></svg><h3>No items yet</h3><p>Add your first inventory item to get started.</p></div>`;
+      return;
+    }
+    el.innerHTML = items.map(i => renderCard(i)).join('');
+  }
+
+  function renderActivity() {
+    const notifs = getNotifications().slice(0, 8);
+    const items  = getItems().slice(0, 8);
+    const el = document.getElementById('activityList');
+    if (!notifs.length && !items.length) {
+      el.innerHTML = `<p style="padding:1rem 1.25rem;font-size:.8125rem;color:var(--text3)">No activity yet.</p>`;
+      return;
+    }
+    const feed = notifs.length
+      ? notifs.map(n => `
+          <div class="activity-row">
+            <div class="activity-dot dot-${n.type === 'new_item' ? 'listed' : 'sold'}"></div>
+            <div>
+              <div class="activity-name">${esc(n.message)}</div>
+              <div class="activity-meta">${timeAgo(n.createdAt)}</div>
+            </div>
+          </div>`)
+      : items.map(i => `
+          <div class="activity-row">
+            <div class="activity-dot dot-${i.status}"></div>
+            <div>
+              <div class="activity-name">${esc(i.name)}</div>
+              <div class="activity-meta">${cap(i.status)} · ${timeAgo(i.updatedAt)}</div>
+            </div>
+          </div>`);
+    el.innerHTML = feed.join('');
+  }
+
+  function onStatsChange() { renderStats(); renderRecent(); renderActivity(); }
+
+  renderStats();
+  renderRecent();
+  renderActivity();
+</script>
+</body>
+</html>

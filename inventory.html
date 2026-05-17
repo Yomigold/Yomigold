@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ledgr — Inventory</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-brand">
+    <span class="nav-logo">LEDGR</span>
+    <span class="nav-sub">Inventory</span>
+  </div>
+  <div class="nav-links">
+    <a href="index.html" class="nav-link">
+      <svg viewBox="0 0 20 20" fill="currentColor" width="15" height="15"><path d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zM3 10a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H4a1 1 0 01-1-1v-6zM14 9a1 1 0 00-1 1v6a1 1 0 001 1h2a1 1 0 001-1v-6a1 1 0 00-1-1h-2z"/></svg>
+      Dashboard
+    </a>
+    <a href="inventory.html" class="nav-link active">
+      <svg viewBox="0 0 20 20" fill="currentColor" width="15" height="15"><path d="M5 3a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2V5a2 2 0 00-2-2H5zM5 11a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2v-2a2 2 0 00-2-2H5zM11 5a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V5zM11 13a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+      Inventory
+    </a>
+    <a href="notifications.html" class="nav-link">
+      <svg viewBox="0 0 20 20" fill="currentColor" width="15" height="15"><path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-3-3h6a3 3 0 01-3 3z"/></svg>
+      Alerts
+      <span class="notif-badge" hidden></span>
+    </a>
+  </div>
+</nav>
+
+<main class="main">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Inventory</h1>
+      <p class="page-sub" id="countLine">Loading…</p>
+    </div>
+    <a href="add.html" class="btn btn-primary">
+      <svg viewBox="0 0 20 20" fill="currentColor" width="15" height="15"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd"/></svg>
+      Add Item
+    </a>
+  </header>
+
+  <div class="inventory-toolbar">
+    <!-- Filter tabs -->
+    <div class="filter-tabs" id="filterTabs">
+      <button class="filter-tab active" data-filter="all">All</button>
+      <button class="filter-tab" data-filter="listed">Listed <span class="group-count" id="cntListed">0</span></button>
+      <button class="filter-tab" data-filter="available">Available <span class="group-count" id="cntAvail">0</span></button>
+      <button class="filter-tab" data-filter="sold">Sold <span class="group-count" id="cntSold">0</span></button>
+    </div>
+
+    <!-- Search -->
+    <div class="search-bar">
+      <svg viewBox="0 0 20 20" fill="currentColor" width="14" height="14"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/></svg>
+      <input type="search" id="searchInput" placeholder="Search items…" autocomplete="off">
+    </div>
+
+    <!-- View toggle -->
+    <div class="toolbar-right">
+      <div class="view-toggle">
+        <button class="view-btn active" id="btnSlides" title="Slides view" onclick="setView('slides')">
+          <svg viewBox="0 0 20 20" fill="currentColor" width="15" height="15"><path d="M3 4a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H4a1 1 0 01-1-1V4zm0 8a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H4a1 1 0 01-1-1v-4zm8-8a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V4zm0 8a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"/></svg>
+        </button>
+        <button class="view-btn" id="btnGrid" title="Grid view" onclick="setView('grid')">
+          <svg viewBox="0 0 20 20" fill="currentColor" width="15" height="15"><path fill-rule="evenodd" d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zm0 6a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1v-2zm0 6a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1v-2z" clip-rule="evenodd"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="inventoryContent"></div>
+</main>
+
+<script src="ledgr.js"></script>
+<script>
+  seedIfEmpty();
+  refreshNavBadge();
+
+  let currentFilter = 'all';
+  let currentView   = localStorage.getItem('ledgr_view') || 'slides';
+  let searchQuery   = '';
+
+  // Init view buttons
+  document.getElementById('btnSlides').classList.toggle('active', currentView === 'slides');
+  document.getElementById('btnGrid').classList.toggle('active', currentView === 'grid');
+
+  function setView(v) {
+    currentView = v;
+    localStorage.setItem('ledgr_view', v);
+    document.getElementById('btnSlides').classList.toggle('active', v === 'slides');
+    document.getElementById('btnGrid').classList.toggle('active', v === 'grid');
+    render();
+  }
+
+  // Filter tabs
+  document.getElementById('filterTabs').addEventListener('click', e => {
+    const btn = e.target.closest('.filter-tab');
+    if (!btn) return;
+    document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = btn.dataset.filter;
+    render();
+  });
+
+  // Search
+  document.getElementById('searchInput').addEventListener('input', e => {
+    searchQuery = e.target.value.toLowerCase();
+    render();
+  });
+
+  function filteredItems() {
+    let items = getItems();
+    if (currentFilter !== 'all') items = items.filter(i => i.status === currentFilter);
+    if (searchQuery) items = items.filter(i =>
+      i.name.toLowerCase().includes(searchQuery) ||
+      (i.sellerRef || '').toLowerCase().includes(searchQuery) ||
+      (i.buyerRef  || '').toLowerCase().includes(searchQuery)
+    );
+    return items;
+  }
+
+  function updateCounts() {
+    const all = getItems();
+    document.getElementById('cntListed').textContent = all.filter(i => i.status === 'listed').length;
+    document.getElementById('cntAvail').textContent  = all.filter(i => i.status === 'available').length;
+    document.getElementById('cntSold').textContent   = all.filter(i => i.status === 'sold').length;
+    const shown = filteredItems().length;
+    document.getElementById('countLine').textContent = `${shown} item${shown !== 1 ? 's' : ''}`;
+  }
+
+  function renderSlides(items) {
+    const STATUSES = [
+      { key: 'listed',    label: 'Listed' },
+      { key: 'available', label: 'Available' },
+      { key: 'sold',      label: 'Sold' },
+    ];
+
+    if (currentFilter !== 'all') {
+      // single status selected → horizontal slides only
+      const status = STATUSES.find(s => s.key === currentFilter);
+      if (!items.length) return emptyState();
+      return `
+        <div class="status-group-header">
+          <span class="status-group-title ${status.key}">${status.label}</span>
+          <span class="group-count">${items.length}</span>
+        </div>
+        <div class="slides-row">${items.map(i => renderCard(i)).join('')}</div>`;
+    }
+
+    return `<div class="slides-container">${
+      STATUSES.map(s => {
+        const group = items.filter(i => i.status === s.key);
+        return `
+          <div class="status-group">
+            <div class="status-group-header">
+              <span class="status-group-title ${s.key}">${s.label}</span>
+              <span class="group-count">${group.length}</span>
+            </div>
+            ${group.length
+              ? `<div class="slides-row">${group.map(i => renderCard(i)).join('')}</div>`
+              : `<div style="color:var(--text3);font-size:.8125rem;padding:.5rem 0">No ${s.label.toLowerCase()} items.</div>`
+            }
+          </div>`;
+      }).join('')
+    }</div>`;
+  }
+
+  function renderGrid(items) {
+    if (!items.length) return emptyState();
+    return `<div class="items-grid fade-in">${items.map(i => renderCard(i)).join('')}</div>`;
+  }
+
+  function emptyState() {
+    const adding = `<a href="add.html" class="btn btn-primary" style="margin-top:1rem">Add Item</a>`;
+    return `<div class="empty">
+      <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5 3a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2V5a2 2 0 00-2-2H5zm0 2h10v7h-2l-1 2H8l-1-2H5V5z" clip-rule="evenodd"/></svg>
+      <h3>No items found</h3>
+      <p>${searchQuery ? 'Try a different search term.' : 'Nothing here yet.'}</p>
+      ${!searchQuery ? adding : ''}
+    </div>`;
+  }
+
+  function render() {
+    updateCounts();
+    const items = filteredItems();
+    const html = currentView === 'slides' ? renderSlides(items) : renderGrid(items);
+    document.getElementById('inventoryContent').innerHTML = html;
+  }
+
+  function onStatsChange() { render(); refreshNavBadge(); }
+
+  render();
+</script>
+</body>
+</html>
