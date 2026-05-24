@@ -1,0 +1,898 @@
+// SURF LOGISTICS - Production PostgreSQL Schema
+// All monetary values stored in kobo (Nigerian smallest unit) as Int to avoid floating point
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["fullTextSearch", "fullTextIndex"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────
+// ENUMS
+// ─────────────────────────────────────────────
+
+enum UserRole {
+  CUSTOMER
+  DRIVER
+  DISPATCH_RIDER
+  TRUCK_OWNER
+  FLEET_MANAGER
+  ADMIN
+  SUPER_ADMIN
+  SUPPORT_STAFF
+}
+
+enum UserStatus {
+  PENDING_VERIFICATION
+  ACTIVE
+  SUSPENDED
+  BANNED
+  DEACTIVATED
+}
+
+enum VehicleType {
+  BICYCLE
+  MOTORCYCLE
+  TRICYCLE
+  VAN
+  PICKUP_TRUCK
+  SMALL_TRUCK     // 1-2 tons
+  MEDIUM_TRUCK    // 3-5 tons
+  LARGE_TRUCK     // 6-10 tons
+  ARTICULATED     // 18-wheelers
+}
+
+enum VehicleStatus {
+  PENDING_INSPECTION
+  ACTIVE
+  SUSPENDED
+  DECOMMISSIONED
+}
+
+enum KycStatus {
+  NOT_STARTED
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  EXPIRED
+}
+
+enum DeliveryStatus {
+  DRAFT
+  PENDING_PRICE       // awaiting negotiation completion
+  NEGOTIATING
+  CONFIRMED           // price locked, awaiting pickup
+  DRIVER_ASSIGNED
+  PICKUP_IN_PROGRESS
+  PICKED_UP
+  IN_TRANSIT
+  APPROACHING_DEST
+  DELIVERED
+  DELIVERY_FAILED
+  DISPUTED
+  CANCELLED
+  REFUNDED
+}
+
+enum DeliveryType {
+  BIKE_DELIVERY
+  VAN_DELIVERY
+  TRUCK_LOGISTICS
+  SAME_DAY
+  SCHEDULED
+  INTERSTATE
+  BULK_MOVEMENT
+  FURNITURE
+  WHOLESALE
+}
+
+enum NegotiationStatus {
+  OPEN
+  COUNTERED_BY_DRIVER
+  COUNTERED_BY_CUSTOMER
+  ACCEPTED_BY_CUSTOMER
+  ACCEPTED_BY_DRIVER
+  EXPIRED
+  CANCELLED
+}
+
+enum OfferDirection {
+  CUSTOMER_TO_DRIVERS     // initial broadcast
+  DRIVER_COUNTER          // driver offers above floor
+  CUSTOMER_COUNTER        // customer responds to driver
+  FINAL_ACCEPTANCE
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+  IN_ESCROW
+  RELEASED_FROM_ESCROW
+  DISPUTED
+}
+
+enum PaymentMethod {
+  WALLET
+  CARD
+  BANK_TRANSFER
+  USSD
+  PAYSTACK
+  FLUTTERWAVE
+}
+
+enum TransactionType {
+  BOOKING_PAYMENT
+  ESCROW_HOLD
+  ESCROW_RELEASE
+  DRIVER_EARNING
+  COMMISSION_DEDUCTION
+  WITHDRAWAL
+  DEPOSIT
+  REFUND
+  REFERRAL_BONUS
+  PENALTY
+  ADJUSTMENT
+}
+
+enum WalletStatus {
+  ACTIVE
+  FROZEN
+  CLOSED
+}
+
+enum SurgeZoneStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum DisputeStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED_CUSTOMER_FAVOR
+  RESOLVED_DRIVER_FAVOR
+  RESOLVED_PARTIAL
+  CLOSED
+  ESCALATED
+}
+
+enum TicketStatus {
+  OPEN
+  ASSIGNED
+  IN_PROGRESS
+  WAITING_FOR_USER
+  RESOLVED
+  CLOSED
+}
+
+enum TicketPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum FraudRiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum NotificationType {
+  BOOKING_UPDATE
+  NEGOTIATION_OFFER
+  DRIVER_ASSIGNED
+  TRIP_STARTED
+  TRIP_COMPLETED
+  PAYMENT_RECEIVED
+  PAYMENT_FAILED
+  WITHDRAWAL_PROCESSED
+  FRAUD_ALERT
+  SYSTEM_NOTICE
+  PROMO
+  SUPPORT_REPLY
+}
+
+// ─────────────────────────────────────────────
+// CORE USER MODELS
+// ─────────────────────────────────────────────
+
+model User {
+  id                String     @id @default(cuid())
+  phone             String     @unique
+  email             String?    @unique
+  passwordHash      String?
+  firstName         String
+  lastName          String
+  avatarUrl         String?
+  role              UserRole   @default(CUSTOMER)
+  status            UserStatus @default(PENDING_VERIFICATION)
+  isPhoneVerified   Boolean    @default(false)
+  isEmailVerified   Boolean    @default(false)
+  referralCode      String     @unique @default(cuid())
+  referredById      String?
+  fraudScore        Int        @default(0)       // 0-100, higher = riskier
+  deviceFingerprint String?
+  lastKnownIp       String?
+  lastActiveAt      DateTime?
+  fcmToken          String?                       // push notification token
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  referredBy        User?          @relation("Referrals", fields: [referredById], references: [id])
+  referrals         User[]         @relation("Referrals")
+  driverProfile     DriverProfile?
+  wallet            Wallet?
+  savedAddresses    SavedAddress[]
+  deliveriesAsCustomer Delivery[] @relation("CustomerDeliveries")
+  ratings           Rating[]       @relation("RatingsGiven")
+  ratingsReceived   Rating[]       @relation("RatingsReceived")
+  notifications     Notification[]
+  chatMessages      ChatMessage[]
+  otpCodes          OtpCode[]
+  sessions          UserSession[]
+  fraudLogs         FraudLog[]
+  adminLogs         AdminLog[]     @relation("AdminActionBy")
+  targetedLogs      AdminLog[]     @relation("AdminActionOn")
+  supportTickets    SupportTicket[]
+  disputesAsCustomer Dispute[]     @relation("DisputeCustomer")
+
+  @@index([phone])
+  @@index([email])
+  @@index([role, status])
+  @@index([fraudScore])
+  @@map("users")
+}
+
+model UserSession {
+  id           String   @id @default(cuid())
+  userId       String
+  refreshToken String   @unique
+  deviceInfo   Json?
+  ipAddress    String?
+  userAgent    String?
+  isActive     Boolean  @default(true)
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+  lastUsedAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([refreshToken])
+  @@map("user_sessions")
+}
+
+model OtpCode {
+  id         String   @id @default(cuid())
+  userId     String?
+  phone      String
+  code       String
+  purpose    String   // PHONE_VERIFY, LOGIN, RESET_PASSWORD
+  attempts   Int      @default(0)
+  isUsed     Boolean  @default(false)
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([phone, purpose])
+  @@map("otp_codes")
+}
+
+model SavedAddress {
+  id          String   @id @default(cuid())
+  userId      String
+  label       String   // "Home", "Office", "Warehouse"
+  address     String
+  landmark    String?
+  latitude    Decimal  @db.Decimal(10, 8)
+  longitude   Decimal  @db.Decimal(11, 8)
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("saved_addresses")
+}
+
+// ─────────────────────────────────────────────
+// DRIVER / VEHICLE MODELS
+// ─────────────────────────────────────────────
+
+model DriverProfile {
+  id                  String        @id @default(cuid())
+  userId              String        @unique
+  vehicleType         VehicleType
+  kycStatus           KycStatus     @default(NOT_STARTED)
+  isOnline            Boolean       @default(false)
+  isAvailable         Boolean       @default(false)
+  currentLatitude     Decimal?      @db.Decimal(10, 8)
+  currentLongitude    Decimal?      @db.Decimal(11, 8)
+  lastLocationAt      DateTime?
+  rating              Decimal       @default(5.0) @db.Decimal(3, 2)
+  totalTrips          Int           @default(0)
+  completionRate      Decimal       @default(100.0) @db.Decimal(5, 2)
+  acceptanceRate      Decimal       @default(100.0) @db.Decimal(5, 2)
+  cancellationRate    Decimal       @default(0.0) @db.Decimal(5, 2)
+  totalEarningsKobo   BigInt        @default(0)
+  commissionRate      Decimal       @default(15.0) @db.Decimal(5, 2) // platform cut %
+  operatingZones      String[]      // state/LGA codes
+  licenseNumber       String?
+  licenseExpiryDate   DateTime?
+  ninNumber           String?
+  bvnNumber           String?       // encrypted
+  guarantorName       String?
+  guarantorPhone      String?
+  guarantorAddress    String?
+  emergencyContact    String?
+  emergencyPhone      String?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vehicles      Vehicle[]
+  deliveries    Delivery[]
+  gpsLogs       GpsLog[]
+
+  @@index([vehicleType, isOnline, isAvailable])
+  @@index([currentLatitude, currentLongitude])
+  @@index([kycStatus])
+  @@map("driver_profiles")
+}
+
+model Vehicle {
+  id               String        @id @default(cuid())
+  driverProfileId  String
+  vehicleType      VehicleType
+  status           VehicleStatus @default(PENDING_INSPECTION)
+  make             String
+  model            String
+  year             Int
+  color            String
+  plateNumber      String        @unique
+  chassisNumber    String?
+  engineNumber     String?
+  maxWeightKg      Decimal       @db.Decimal(8, 2)
+  maxVolumeM3      Decimal?      @db.Decimal(6, 2)
+  hasRefrigeration Boolean       @default(false)
+  hasTailgate      Boolean       @default(false)
+  insuranceDoc     String?       // S3 URL
+  roadworthinessDoc String?
+  vehiclePhotoUrls String[]
+  inspectedAt      DateTime?
+  inspectedById    String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  driver     DriverProfile @relation(fields: [driverProfileId], references: [id])
+  deliveries Delivery[]
+
+  @@index([driverProfileId])
+  @@index([vehicleType, status])
+  @@map("vehicles")
+}
+
+// ─────────────────────────────────────────────
+// DELIVERY MODELS
+// ─────────────────────────────────────────────
+
+model Delivery {
+  id                    String         @id @default(cuid())
+  referenceCode         String         @unique @default(cuid()) // human readable e.g. SL-2024-XXXXXX
+  customerId            String
+  driverProfileId       String?
+  vehicleId             String?
+  deliveryType          DeliveryType
+  status                DeliveryStatus @default(DRAFT)
+
+  // Pickup location
+  pickupAddress         String
+  pickupLandmark        String?
+  pickupLatitude        Decimal        @db.Decimal(10, 8)
+  pickupLongitude       Decimal        @db.Decimal(11, 8)
+  pickupContactName     String
+  pickupContactPhone    String
+
+  // Destination
+  destinationAddress    String
+  destinationLandmark   String?
+  destinationLatitude   Decimal        @db.Decimal(10, 8)
+  destinationLongitude  Decimal        @db.Decimal(11, 8)
+  destinationContactName  String
+  destinationContactPhone String
+
+  // Route data (from Google Maps)
+  distanceMeters        Int?
+  estimatedDurationSecs Int?
+  routePolyline         String?        // encoded polyline
+  actualDistanceMeters  Int?
+
+  // Cargo details
+  cargoDescription      String
+  cargoWeightKg         Decimal        @db.Decimal(8, 2)
+  cargoVolumeM3         Decimal?       @db.Decimal(6, 2)
+  cargoValueKobo        BigInt?        // declared value for insurance
+  isFragile             Boolean        @default(false)
+  requiresRefrigeration Boolean        @default(false)
+  requiresTailgate      Boolean        @default(false)
+  specialInstructions   String?
+  photoUrls             String[]
+
+  // Pricing (all in kobo)
+  floorPriceKobo        BigInt         // minimum viable price (server-computed)
+  agreedPriceKobo       BigInt?        // final negotiated price
+  baseFareKobo          BigInt?
+  distanceFareKobo      BigInt?
+  weightFareKobo        BigInt?
+  surgeMultiplier       Decimal?       @db.Decimal(4, 2)
+  commissionKobo        BigInt?
+  driverEarningsKobo    BigInt?
+
+  // Scheduling
+  isScheduled           Boolean        @default(false)
+  scheduledPickupAt     DateTime?
+  pickupStartedAt       DateTime?
+  pickedUpAt            DateTime?
+  deliveredAt           DateTime?
+  failedAt              DateTime?
+
+  // Proof of delivery
+  proofOfDeliveryUrls   String[]
+  proofOfDeliveryNote   String?
+  recipientSignatureUrl String?
+
+  // State tracking
+  cancelledById         String?
+  cancellationReason    String?
+
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+
+  customer          User            @relation("CustomerDeliveries", fields: [customerId], references: [id])
+  driver            DriverProfile?  @relation(fields: [driverProfileId], references: [id])
+  vehicle           Vehicle?        @relation(fields: [vehicleId], references: [id])
+  negotiation       Negotiation?
+  payment           Payment?
+  ratings           Rating[]
+  gpsLogs           GpsLog[]
+  statusHistory     DeliveryStatusHistory[]
+  chatThread        ChatThread?
+  dispute           Dispute?
+
+  @@index([customerId])
+  @@index([driverProfileId])
+  @@index([status])
+  @@index([deliveryType, status])
+  @@index([referenceCode])
+  @@index([createdAt])
+  @@map("deliveries")
+}
+
+model DeliveryStatusHistory {
+  id          String         @id @default(cuid())
+  deliveryId  String
+  status      DeliveryStatus
+  changedById String?
+  note        String?
+  latitude    Decimal?       @db.Decimal(10, 8)
+  longitude   Decimal?       @db.Decimal(11, 8)
+  createdAt   DateTime       @default(now())
+
+  delivery Delivery @relation(fields: [deliveryId], references: [id])
+
+  @@index([deliveryId, createdAt])
+  @@map("delivery_status_history")
+}
+
+// ─────────────────────────────────────────────
+// NEGOTIATION ENGINE
+// ─────────────────────────────────────────────
+
+model Negotiation {
+  id            String            @id @default(cuid())
+  deliveryId    String            @unique
+  status        NegotiationStatus @default(OPEN)
+  floorPriceKobo BigInt           // immutable floor set by server
+  expiresAt     DateTime          // negotiations expire
+  acceptedOfferId String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  delivery Delivery       @relation(fields: [deliveryId], references: [id])
+  offers   NegotiationOffer[]
+
+  @@index([deliveryId])
+  @@index([status, expiresAt])
+  @@map("negotiations")
+}
+
+model NegotiationOffer {
+  id              String          @id @default(cuid())
+  negotiationId   String
+  direction       OfferDirection
+  fromUserId      String          // customer or driver
+  driverProfileId String?         // populated when driver is making offer
+  priceKobo       BigInt          // must be >= floor price
+  message         String?         // optional note with offer
+  isActive        Boolean         @default(true) // superseded when counter offered
+  expiresAt       DateTime?
+  respondedAt     DateTime?
+  createdAt       DateTime        @default(now())
+
+  negotiation Negotiation @relation(fields: [negotiationId], references: [id])
+
+  @@index([negotiationId, isActive])
+  @@index([driverProfileId])
+  @@map("negotiation_offers")
+}
+
+// ─────────────────────────────────────────────
+// PAYMENTS & WALLET
+// ─────────────────────────────────────────────
+
+model Wallet {
+  id            String       @id @default(cuid())
+  userId        String       @unique
+  balanceKobo   BigInt       @default(0)
+  ledgerBalance BigInt       @default(0)  // includes pending escrow
+  status        WalletStatus @default(ACTIVE)
+  currency      String       @default("NGN")
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id])
+  transactions Transaction[]
+
+  @@index([userId])
+  @@map("wallets")
+}
+
+model Transaction {
+  id                String          @id @default(cuid())
+  walletId          String
+  type              TransactionType
+  amountKobo        BigInt
+  balanceAfterKobo  BigInt          // snapshot of balance after transaction
+  reference         String          @unique @default(cuid())
+  externalReference String?         // paystack/flutterwave ref
+  description       String
+  metadata          Json?
+  paymentId         String?
+  createdAt         DateTime        @default(now())
+
+  wallet Wallet @relation(fields: [walletId], references: [id])
+
+  @@index([walletId, createdAt])
+  @@index([reference])
+  @@index([type])
+  @@map("transactions")
+}
+
+model Payment {
+  id                  String        @id @default(cuid())
+  deliveryId          String        @unique
+  customerId          String
+  amountKobo          BigInt
+  commissionKobo      BigInt
+  driverEarningsKobo  BigInt
+  method              PaymentMethod
+  status              PaymentStatus @default(PENDING)
+  paystackReference   String?
+  flutterwaveReference String?
+  escrowReleasedAt    DateTime?
+  refundedAt          DateTime?
+  refundAmountKobo    BigInt?
+  failureReason       String?
+  metadata            Json?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  delivery Delivery @relation(fields: [deliveryId], references: [id])
+
+  @@index([customerId])
+  @@index([status])
+  @@map("payments")
+}
+
+// ─────────────────────────────────────────────
+// PRICING ENGINE CONFIG
+// ─────────────────────────────────────────────
+
+model PriceConfig {
+  id                    String      @id @default(cuid())
+  vehicleType           VehicleType @unique
+  baseFareKobo          BigInt
+  perKmKobo             BigInt
+  perKgKobo             BigInt
+  perMinuteKobo         BigInt      // dwell time
+  minimumFareKobo       BigInt
+  platformCommissionPct Decimal     @db.Decimal(5, 2)
+  isActive              Boolean     @default(true)
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+
+  weightBrackets WeightBracket[]
+  volumeBrackets VolumeBracket[]
+
+  @@map("price_configs")
+}
+
+model WeightBracket {
+  id             String      @id @default(cuid())
+  priceConfigId  String
+  minKg          Decimal     @db.Decimal(8, 2)
+  maxKg          Decimal?    @db.Decimal(8, 2) // null = unlimited
+  pricePerKgKobo BigInt
+  flatFeeKobo    BigInt      @default(0)
+
+  priceConfig PriceConfig @relation(fields: [priceConfigId], references: [id])
+
+  @@index([priceConfigId])
+  @@map("weight_brackets")
+}
+
+model VolumeBracket {
+  id              String      @id @default(cuid())
+  priceConfigId   String
+  minM3           Decimal     @db.Decimal(6, 2)
+  maxM3           Decimal?    @db.Decimal(6, 2)
+  pricePerM3Kobo  BigInt
+  flatFeeKobo     BigInt      @default(0)
+
+  priceConfig PriceConfig @relation(fields: [priceConfigId], references: [id])
+
+  @@index([priceConfigId])
+  @@map("volume_brackets")
+}
+
+model SurgeZone {
+  id              String          @id @default(cuid())
+  name            String
+  description     String?
+  polygonGeoJson  Json            // GeoJSON polygon
+  status          SurgeZoneStatus @default(ACTIVE)
+  multiplier      Decimal         @db.Decimal(4, 2) // e.g. 1.5 = 50% surge
+  reason          String?         // "Friday traffic", "rain", "festive"
+  startAt         DateTime?
+  endAt           DateTime?
+  createdById     String
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([status])
+  @@map("surge_zones")
+}
+
+// ─────────────────────────────────────────────
+// GPS & TRACKING
+// ─────────────────────────────────────────────
+
+model GpsLog {
+  id              String    @id @default(cuid())
+  deliveryId      String?
+  driverProfileId String
+  latitude        Decimal   @db.Decimal(10, 8)
+  longitude       Decimal   @db.Decimal(11, 8)
+  accuracy        Decimal?  @db.Decimal(8, 2)  // meters
+  speed           Decimal?  @db.Decimal(6, 2)  // km/h
+  bearing         Decimal?  @db.Decimal(6, 2)  // degrees
+  altitude        Decimal?  @db.Decimal(8, 2)
+  isSpoofed       Boolean   @default(false)    // fraud detection flag
+  spoofConfidence Decimal?  @db.Decimal(5, 2)  // 0-100
+  rawPayload      Json?     // store full device GPS payload
+  recordedAt      DateTime  @default(now())    // client timestamp
+  serverAt        DateTime  @default(now())    // server receipt time
+
+  delivery      Delivery?      @relation(fields: [deliveryId], references: [id])
+  driverProfile DriverProfile  @relation(fields: [driverProfileId], references: [id])
+
+  @@index([driverProfileId, recordedAt])
+  @@index([deliveryId, recordedAt])
+  @@map("gps_logs")
+}
+
+// ─────────────────────────────────────────────
+// RATINGS & REVIEWS
+// ─────────────────────────────────────────────
+
+model Rating {
+  id          String   @id @default(cuid())
+  deliveryId  String
+  fromUserId  String
+  toUserId    String
+  score       Int      // 1-5
+  comment     String?
+  tags        String[] // "fast", "careful", "professional"
+  createdAt   DateTime @default(now())
+
+  delivery Delivery @relation(fields: [deliveryId], references: [id])
+  from     User     @relation("RatingsGiven", fields: [fromUserId], references: [id])
+  to       User     @relation("RatingsReceived", fields: [toUserId], references: [id])
+
+  @@unique([deliveryId, fromUserId])
+  @@index([toUserId])
+  @@map("ratings")
+}
+
+// ─────────────────────────────────────────────
+// CHAT SYSTEM
+// ─────────────────────────────────────────────
+
+model ChatThread {
+  id         String   @id @default(cuid())
+  deliveryId String   @unique
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  delivery Delivery      @relation(fields: [deliveryId], references: [id])
+  messages ChatMessage[]
+
+  @@map("chat_threads")
+}
+
+model ChatMessage {
+  id          String   @id @default(cuid())
+  threadId    String
+  senderId    String
+  content     String
+  mediaUrl    String?
+  isRead      Boolean  @default(false)
+  readAt      DateTime?
+  createdAt   DateTime @default(now())
+
+  thread ChatThread @relation(fields: [threadId], references: [id])
+  sender User       @relation(fields: [senderId], references: [id])
+
+  @@index([threadId, createdAt])
+  @@map("chat_messages")
+}
+
+// ─────────────────────────────────────────────
+// NOTIFICATIONS
+// ─────────────────────────────────────────────
+
+model Notification {
+  id         String           @id @default(cuid())
+  userId     String
+  type       NotificationType
+  title      String
+  body       String
+  data       Json?
+  isRead     Boolean          @default(false)
+  readAt     DateTime?
+  isSent     Boolean          @default(false)
+  sentAt     DateTime?
+  createdAt  DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, isRead])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+// ─────────────────────────────────────────────
+// FRAUD & SECURITY
+// ─────────────────────────────────────────────
+
+model FraudLog {
+  id            String         @id @default(cuid())
+  userId        String
+  riskLevel     FraudRiskLevel
+  eventType     String         // GPS_SPOOF, FAKE_DELIVERY, PAYMENT_FRAUD, etc.
+  description   String
+  evidence      Json?
+  reviewedById  String?
+  reviewedAt    DateTime?
+  actionTaken   String?
+  createdAt     DateTime       @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([riskLevel, createdAt])
+  @@map("fraud_logs")
+}
+
+// ─────────────────────────────────────────────
+// ADMIN AUDIT LOGS
+// ─────────────────────────────────────────────
+
+model AdminLog {
+  id           String   @id @default(cuid())
+  adminId      String
+  targetUserId String?
+  action       String   // SUSPEND_USER, RELEASE_PAYMENT, etc.
+  entityType   String?  // user, delivery, payment
+  entityId     String?
+  before       Json?    // state before change
+  after        Json?    // state after change
+  ipAddress    String?
+  userAgent    String?
+  createdAt    DateTime @default(now())
+
+  admin      User  @relation("AdminActionBy", fields: [adminId], references: [id])
+  targetUser User? @relation("AdminActionOn", fields: [targetUserId], references: [id])
+
+  @@index([adminId, createdAt])
+  @@index([targetUserId])
+  @@index([entityType, entityId])
+  @@map("admin_logs")
+}
+
+// ─────────────────────────────────────────────
+// SUPPORT SYSTEM
+// ─────────────────────────────────────────────
+
+model SupportTicket {
+  id          String         @id @default(cuid())
+  userId      String
+  deliveryId  String?
+  subject     String
+  description String
+  status      TicketStatus   @default(OPEN)
+  priority    TicketPriority @default(NORMAL)
+  assignedToId String?
+  resolvedAt  DateTime?
+  closedAt    DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  user        User             @relation(fields: [userId], references: [id])
+  replies     SupportReply[]
+
+  @@index([userId])
+  @@index([status, priority])
+  @@map("support_tickets")
+}
+
+model SupportReply {
+  id         String   @id @default(cuid())
+  ticketId   String
+  senderId   String
+  content    String
+  attachments String[]
+  isInternal Boolean  @default(false) // agent-only notes
+  createdAt  DateTime @default(now())
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id])
+
+  @@index([ticketId])
+  @@map("support_replies")
+}
+
+// ─────────────────────────────────────────────
+// DISPUTE RESOLUTION
+// ─────────────────────────────────────────────
+
+model Dispute {
+  id            String        @id @default(cuid())
+  deliveryId    String        @unique
+  customerId    String
+  reason        String
+  description   String
+  evidence      String[]      // photo URLs
+  status        DisputeStatus @default(OPEN)
+  resolvedById  String?
+  resolution    String?
+  refundKobo    BigInt?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  delivery Delivery @relation(fields: [deliveryId], references: [id])
+  customer User     @relation("DisputeCustomer", fields: [customerId], references: [id])
+
+  @@index([status])
+  @@map("disputes")
+}
