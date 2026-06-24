@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flowgenix — AI Automation for Teams That Move Fast</title>
+  <meta name="description" content="Flowgenix builds AI agents that run your busywork end to end — from data entry to follow-ups — so your team can focus on the work that matters. Join the waitlist." />
+
+  <!-- Open Graph / social -->
+  <meta property="og:title" content="Flowgenix — AI Automation that Thinks" />
+  <meta property="og:description" content="AI agents that run your busywork end to end. Join the early-access waitlist." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="/og.svg" />
+  <meta name="theme-color" content="#0a0a12" />
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Background glow -->
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <!-- Nav -->
+  <header class="nav">
+    <a class="brand" href="#top" aria-label="Flowgenix home">
+      <svg class="brand-mark" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="g1" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#5b8cff" />
+            <stop offset="1" stop-color="#a855f7" />
+          </linearGradient>
+        </defs>
+        <path d="M6 9c0-1.7 1.3-3 3-3h14c1.7 0 3 1.3 3 3s-1.3 3-3 3h-7v4h5c1.7 0 3 1.3 3 3s-1.3 3-3 3h-5v2c0 1.7-1.3 3-3 3s-3-1.3-3-3V9z" fill="url(#g1)"/>
+      </svg>
+      <span class="brand-name">Flowgenix</span>
+    </a>
+    <nav class="nav-links">
+      <a href="#features">Features</a>
+      <a href="#how">How it works</a>
+      <a href="#faq">FAQ</a>
+      <a href="#waitlist" class="btn btn-ghost">Join waitlist</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="pill">
+        <span class="pulse"></span>
+        Private beta — onboarding teams now
+      </div>
+      <h1>
+        AI automation<br />
+        <span class="grad">that runs your busywork.</span>
+      </h1>
+      <p class="lede">
+        Flowgenix deploys AI agents that handle the repetitive work draining your team —
+        data entry, follow-ups, reporting, lead routing — end to end, around the clock.
+        You describe the workflow. We run it.
+      </p>
+
+      <!-- Waitlist form -->
+      <form id="waitlist" class="waitlist" novalidate>
+        <div class="field">
+          <input
+            type="email"
+            id="email"
+            name="email"
+            inputmode="email"
+            autocomplete="email"
+            placeholder="you@company.com"
+            aria-label="Work email"
+            required
+          />
+          <button type="submit" class="btn btn-primary" id="submitBtn">
+            Get early access
+          </button>
+        </div>
+        <p class="form-note" id="formNote">No spam. Early members get founder pricing locked for life.</p>
+      </form>
+
+      <div class="trust">
+        <div class="avatars" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <span><strong id="count">300+</strong> teams already on the waitlist</span>
+      </div>
+    </section>
+
+    <!-- Logos / stat strip -->
+    <section class="stats">
+      <div class="stat"><strong>12hrs</strong><span>saved per person / week</span></div>
+      <div class="stat"><strong>24/7</strong><span>agents that never sleep</span></div>
+      <div class="stat"><strong>5 min</strong><span>to launch your first flow</span></div>
+      <div class="stat"><strong>99.9%</strong><span>run reliability</span></div>
+    </section>
+
+    <!-- Features -->
+    <section id="features" class="section">
+      <div class="section-head">
+        <span class="eyebrow">What you get</span>
+        <h2>Automation that actually understands the work</h2>
+        <p>Not brittle if-this-then-that rules. Real agents that reason, adapt, and pick up where the last step left off.</p>
+      </div>
+      <div class="cards">
+        <article class="card">
+          <div class="icon">⚡</div>
+          <h3>Describe it in plain English</h3>
+          <p>"Every time a lead fills the form, enrich it, score it, and route hot ones to Slack." Flowgenix builds the agent. No code.</p>
+        </article>
+        <article class="card">
+          <div class="icon">🔌</div>
+          <h3>Connects to your stack</h3>
+          <p>Gmail, Slack, Notion, HubSpot, Sheets, your database — agents work across the tools you already use, securely.</p>
+        </article>
+        <article class="card">
+          <div class="icon">🧠</div>
+          <h3>Agents that reason</h3>
+          <p>Powered by frontier models, agents handle messy real-world inputs and exceptions instead of breaking on them.</p>
+        </article>
+        <article class="card">
+          <div class="icon">👁️</div>
+          <h3>Full visibility</h3>
+          <p>Every run is logged step by step. Approve, pause, or roll back. You're always in control of what ships.</p>
+        </article>
+        <article class="card">
+          <div class="icon">📈</div>
+          <h3>Scales with you</h3>
+          <p>One flow or a thousand. Agents run in parallel and only cost you when they actually do work.</p>
+        </article>
+        <article class="card">
+          <div class="icon">🔒</div>
+          <h3>Enterprise-grade security</h3>
+          <p>Encrypted secrets, scoped permissions, and SOC 2 controls on the roadmap. Your data stays yours.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section id="how" class="section">
+      <div class="section-head">
+        <span class="eyebrow">How it works</span>
+        <h2>From idea to running agent in three steps</h2>
+      </div>
+      <div class="steps">
+        <div class="step">
+          <span class="step-num">1</span>
+          <h3>Describe the workflow</h3>
+          <p>Tell Flowgenix what you want done and where. Plain language — no flowcharts, no scripts.</p>
+        </div>
+        <div class="step">
+          <span class="step-num">2</span>
+          <h3>Connect your tools</h3>
+          <p>Securely link the apps the agent needs. Flowgenix maps the steps and shows you the plan.</p>
+        </div>
+        <div class="step">
+          <span class="step-num">3</span>
+          <h3>Go live</h3>
+          <p>Approve and the agent runs automatically — on a schedule, a trigger, or on demand.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="section">
+      <div class="section-head">
+        <span class="eyebrow">FAQ</span>
+        <h2>Questions, answered</h2>
+      </div>
+      <div class="faq">
+        <details>
+          <summary>When does Flowgenix launch?</summary>
+          <p>We're onboarding teams from the waitlist in batches right now. Join today and we'll reach out with your invite and onboarding slot.</p>
+        </details>
+        <details>
+          <summary>Do I need to know how to code?</summary>
+          <p>No. You describe what you want in plain English and Flowgenix builds the agent for you. Technical teams can go deeper with APIs and custom steps.</p>
+        </details>
+        <details>
+          <summary>Is my data safe?</summary>
+          <p>Yes. Connections use scoped, revocable permissions, secrets are encrypted, and we never train models on your private data.</p>
+        </details>
+        <details>
+          <summary>What does it cost?</summary>
+          <p>Pricing is usage-based — you only pay when agents do work. Waitlist members lock in founder pricing for life.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- Final CTA -->
+    <section class="cta">
+      <h2>Stop doing the work a machine should do.</h2>
+      <p>Join the Flowgenix waitlist and be first in line for early access.</p>
+      <a href="#waitlist" class="btn btn-primary btn-lg" onclick="document.getElementById('email').focus()">Join the waitlist</a>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M6 9c0-1.7 1.3-3 3-3h14c1.7 0 3 1.3 3 3s-1.3 3-3 3h-7v4h5c1.7 0 3 1.3 3 3s-1.3 3-3 3h-5v2c0 1.7-1.3 3-3 3s-3-1.3-3-3V9z" fill="url(#g1)"/>
+      </svg>
+      <span>Flowgenix</span>
+    </div>
+    <p class="footer-copy">© <span id="year">2026</span> Flowgenix. AI automation for teams that move fast.</p>
+  </footer>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/script.js"></script>
+</body>
+</html>

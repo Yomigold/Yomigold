@@ -1,0 +1,13 @@
+# Dependencies
+node_modules/
+
+# Vercel
+.vercel
+.env
+.env*.local
+
+# OS / editor
+.DS_Store
+*.log
+.idea/
+.vscode/
