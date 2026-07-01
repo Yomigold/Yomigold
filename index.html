@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Meta Money Machine — Sufficient Grace</title>
+  <meta name="description" content="A complete Meta advertising system for digital product creators. 22 chapters. Built for implementation. Available now." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --white:   #FFFFFF;
+      --near-black: #0F0F0F;
+      --body:    #333333;
+      --muted:   #888888;
+      --border:  #EEEEEE;
+      --surface: #F8F8F8;
+      --gold:    #C9924A;
+      --gold-dark: #a87138;
+      --max-w:   1080px;
+      --radius:  6px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 16px;
+      color: var(--body);
+      background: var(--white);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ─── UTILITY ─── */
+    .wrap { max-width: var(--max-w); margin: 0 auto; padding: 0 24px; }
+    .section { padding: 80px 0; }
+    .section--alt { background: var(--surface); }
+    .section--dark { background: var(--near-black); }
+    .label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+    .label--light { color: rgba(255,255,255,0.45); }
+
+    /* ─── BUTTONS ─── */
+    .btn {
+      display: inline-block;
+      padding: 14px 28px;
+      border-radius: var(--radius);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: opacity 0.15s, transform 0.1s;
+      border: 2px solid transparent;
+      line-height: 1;
+    }
+    .btn:hover { opacity: 0.88; transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+
+    .btn--primary { background: var(--near-black); color: var(--white); }
+    .btn--outline { background: transparent; border-color: var(--near-black); color: var(--near-black); }
+    .btn--gold { background: var(--gold); color: var(--near-black); border-color: var(--gold); font-weight: 700; }
+    .btn--full { display: block; width: 100%; text-align: center; padding: 18px 28px; font-size: 16px; }
+
+    /* ─── NAV ─── */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      transition: box-shadow 0.2s;
+    }
+    .nav.scrolled { box-shadow: 0 2px 12px rgba(0,0,0,0.07); }
+    .nav__inner {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .nav__logo {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--near-black);
+      letter-spacing: -0.01em;
+      text-decoration: none;
+    }
+
+    /* ─── HERO ─── */
+    #hero {
+      padding: 100px 0 80px;
+      text-align: center;
+    }
+    .hero__eyebrow {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 24px;
+      display: block;
+    }
+    .hero__headline {
+      font-size: clamp(36px, 6vw, 68px);
+      font-weight: 900;
+      color: var(--near-black);
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      margin-bottom: 24px;
+      max-width: 800px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .hero__sub {
+      font-size: 18px;
+      color: #555;
+      max-width: 620px;
+      margin: 0 auto 36px;
+      line-height: 1.65;
+    }
+    .hero__ctas {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 36px;
+    }
+    .hero__trust {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .trust-sep {
+      width: 3px;
+      height: 3px;
+      background: var(--border);
+      border-radius: 50%;
+    }
+
+    /* ─── PROBLEM ─── */
+    #problem { text-align: center; }
+    .problem__body {
+      font-size: 18px;
+      line-height: 1.8;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+    .problem__body p + p { margin-top: 20px; }
+    .problem__pivot {
+      margin-top: 36px;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--near-black);
+      letter-spacing: -0.01em;
+    }
+
+    /* ─── NOT SECTION ─── */
+    #not { text-align: center; }
+    .not__cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      margin-bottom: 28px;
+    }
+    .not__card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      text-align: left;
+    }
+    .not__icon { font-size: 22px; margin-bottom: 12px; display: block; }
+    .not__text { font-size: 15px; color: var(--body); font-weight: 500; line-height: 1.5; }
+    .not__closer { font-size: 15px; color: var(--muted); font-style: italic; }
+
+    /* ─── CONTENTS ─── */
+    #contents { text-align: center; }
+    .contents__headline {
+      font-size: clamp(24px, 4vw, 36px);
+      font-weight: 800;
+      color: var(--near-black);
+      letter-spacing: -0.02em;
+      margin-bottom: 48px;
+      line-height: 1.2;
+    }
+    .chapters-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px;
+      text-align: left;
+      margin-bottom: 32px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .chapter {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      padding: 14px 20px;
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
+    .chapter:nth-child(even) { border-right: none; }
+    .chapter:nth-last-child(-n+2) { border-bottom: none; }
+    .ch-num {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      min-width: 28px;
+      letter-spacing: 0.05em;
+    }
+    .ch-title { font-size: 14px; color: var(--near-black); font-weight: 500; line-height: 1.4; }
+    .contents__closer { font-size: 14px; color: var(--muted); font-style: italic; }
+
+    /* ─── WHO ─── */
+    #who { text-align: center; }
+    .who__cols {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    .who__card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      text-align: left;
+    }
+    .who__check {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      background: var(--near-black);
+      color: var(--white);
+      border-radius: 50%;
+      font-size: 14px;
+      margin-bottom: 14px;
+      flex-shrink: 0;
+    }
+    .who__text { font-size: 15px; color: var(--body); line-height: 1.6; }
+
+    /* ─── PROOF ─── */
+    #proof { text-align: center; }
+    .testimonials {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    .t-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      text-align: left;
+    }
+    .t-quote {
+      font-size: 15px;
+      line-height: 1.7;
+      color: var(--body);
+      margin-bottom: 20px;
+      font-style: italic;
+    }
+    .t-name { font-size: 13px; font-weight: 700; color: var(--near-black); }
+    .t-role { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* ─── AUTHOR ─── */
+    #author {}
+    .author__headline {
+      font-size: clamp(22px, 3.5vw, 32px);
+      font-weight: 800;
+      color: var(--near-black);
+      letter-spacing: -0.02em;
+      margin-bottom: 24px;
+      line-height: 1.2;
+    }
+    .author__body {
+      font-size: 16px;
+      max-width: 680px;
+      line-height: 1.75;
+      color: var(--body);
+    }
+    .author__body p + p { margin-top: 16px; }
+    .author__wrap { max-width: var(--max-w); margin: 0 auto; padding: 0 24px; }
+
+    /* ─── PRICING ─── */
+    #pricing { text-align: center; }
+    .pricing__headline {
+      font-size: clamp(22px, 3.5vw, 32px);
+      font-weight: 800;
+      color: var(--near-black);
+      letter-spacing: -0.02em;
+      margin-bottom: 36px;
+    }
+    .pricing-card {
+      max-width: 480px;
+      margin: 0 auto;
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 40px 36px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+      text-align: left;
+    }
+    .pricing-card__price {
+      font-size: 52px;
+      font-weight: 900;
+      color: var(--near-black);
+      letter-spacing: -0.03em;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+    .pricing-card__delivery {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 28px;
+    }
+    .pricing-card__items {
+      list-style: none;
+      margin-bottom: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .pricing-card__items li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 14px;
+      color: var(--body);
+      line-height: 1.5;
+    }
+    .check-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      background: var(--near-black);
+      color: var(--white);
+      border-radius: 50%;
+      font-size: 10px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .pricing-card__guarantee {
+      font-size: 13px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      padding-top: 20px;
+      margin-bottom: 24px;
+      line-height: 1.6;
+    }
+    .pricing-card__trust {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 12px;
+    }
+
+    /* ─── FAQ ─── */
+    #faq {}
+    .faq__headline {
+      font-size: clamp(20px, 3vw, 28px);
+      font-weight: 800;
+      color: var(--near-black);
+      letter-spacing: -0.02em;
+      margin-bottom: 32px;
+    }
+    .faq-list { max-width: 720px; }
+    .faq-item {
+      border-bottom: 1px solid var(--border);
+    }
+    .faq-item:first-child { border-top: 1px solid var(--border); }
+    .faq-q {
+      width: 100%;
+      background: none;
+      border: none;
+      padding: 20px 0;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--near-black);
+      font-family: inherit;
+      line-height: 1.4;
+    }
+    .faq-q:hover { color: #000; }
+    .faq-icon {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      font-size: 13px;
+      color: var(--muted);
+      transition: transform 0.2s;
+    }
+    .faq-item.open .faq-icon { transform: rotate(45deg); }
+    .faq-a {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.28s ease, padding 0.28s;
+    }
+    .faq-a-inner {
+      padding-bottom: 20px;
+      font-size: 15px;
+      color: #555;
+      line-height: 1.7;
+    }
+
+    /* ─── FINAL CTA ─── */
+    #final {
+      text-align: center;
+      padding: 100px 0;
+    }
+    .final__headline {
+      font-size: clamp(28px, 5vw, 52px);
+      font-weight: 900;
+      color: var(--white);
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      margin-bottom: 12px;
+    }
+    .final__sub {
+      font-size: 18px;
+      color: rgba(255,255,255,0.6);
+      margin-bottom: 36px;
+    }
+    .final__trust {
+      margin-top: 16px;
+      font-size: 12px;
+      color: rgba(255,255,255,0.35);
+      letter-spacing: 0.05em;
+    }
+
+    /* ─── FOOTER ─── */
+    footer {
+      padding: 28px 0;
+      border-top: 1px solid var(--border);
+      text-align: center;
+    }
+    .footer__copy {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .footer__links {
+      margin-top: 8px;
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+    }
+    .footer__links a {
+      font-size: 12px;
+      color: var(--muted);
+      text-decoration: none;
+    }
+    .footer__links a:hover { color: var(--near-black); }
+
+    /* ─── SECTION HEADLINE UTILITY ─── */
+    .sh {
+      font-size: clamp(22px, 3.5vw, 32px);
+      font-weight: 800;
+      color: var(--near-black);
+      letter-spacing: -0.02em;
+      margin-bottom: 36px;
+      line-height: 1.2;
+    }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width: 768px) {
+      .section { padding: 48px 0; }
+      #hero { padding: 60px 0 48px; }
+      #final { padding: 64px 0; }
+
+      .not__cards,
+      .who__cols,
+      .testimonials { grid-template-columns: 1fr; }
+
+      .chapters-grid { grid-template-columns: 1fr; }
+      .chapter { border-right: none !important; }
+      .chapter:nth-last-child(1) { border-bottom: none; }
+      .chapter:nth-last-child(2) { border-bottom: 1px solid var(--border); }
+
+      .hero__ctas { flex-direction: column; align-items: center; }
+      .hero__ctas .btn { width: 100%; max-width: 320px; text-align: center; }
+
+      .pricing-card { padding: 28px 20px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ─── NAV ─── -->
+<nav class="nav" id="nav">
+  <div class="nav__inner">
+    <a href="#hero" class="nav__logo">Sufficient Grace</a>
+    <a href="https://sgadsfixer.gumroad.com/l/qobis" class="btn btn--primary">Get Instant Access</a>
+  </div>
+</nav>
+
+<!-- ─── HERO ─── -->
+<section id="hero">
+  <div class="wrap">
+    <span class="hero__eyebrow">A Practitioner's Guide to Meta Advertising</span>
+    <h1 class="hero__headline">Stop Buying Data You Can't Afford To Act On.</h1>
+    <p class="hero__sub">The Meta Money Machine is a complete advertising system for digital product creators who are ready to build campaigns that compound — not campaigns that guess.</p>
+    <div class="hero__ctas">
+      <!-- REPLACE WITH: Final price in button text below -->
+      <a href="https://sgadsfixer.gumroad.com/l/qobis" class="btn btn--primary">Get Instant Access — $49</a>
+      <a href="#contents" class="btn btn--outline">See What's Inside</a>
+    </div>
+    <div class="hero__trust">
+      <span>22 Chapters</span>
+      <span class="trust-sep"></span>
+      <span>Global Market</span>
+      <span class="trust-sep"></span>
+      <span>Built for Implementation</span>
+    </div>
+  </div>
+</section>
+
+<!-- ─── PROBLEM ─── -->
+<section id="problem" class="section section--alt">
+  <div class="wrap">
+    <div class="problem__body">
+      <p>You have spent real money on Meta ads. Maybe thousands of dollars. And you have results — but not a system. Every campaign feels like a fresh bet. Every creative test is a guess dressed up as strategy. The moment you stop spending, everything stops working.</p>
+      <p>You have watched budget disappear inside the wrong objective, chasing audiences that never converted, running creative that got clicks but no sales. You know what a good result looks like. You just can't reproduce it on demand.</p>
+      <p>You have read the threads, watched the breakdowns, bought the courses. The content taught you terms. It did not give you architecture. You have consumed more about Meta advertising than most people who run it — and still don't have a machine that runs without you.</p>
+    </div>
+    <p class="problem__pivot">That stops here.</p>
+  </div>
+</section>
+
+<!-- ─── WHAT THIS IS NOT ─── -->
+<section id="not" class="section">
+  <div class="wrap">
+    <div class="not__cards">
+      <div class="not__card">
+        <span class="not__icon">❌</span>
+        <p class="not__text">Not a beginner's introduction to Ads Manager</p>
+      </div>
+      <div class="not__card">
+        <span class="not__icon">❌</span>
+        <p class="not__text">Not a list of 2019 hacks dressed up as strategy</p>
+      </div>
+      <div class="not__card">
+        <span class="not__icon">❌</span>
+        <p class="not__text">Not theory from someone who teaches but does not run</p>
+      </div>
+    </div>
+    <p class="not__closer">This is a system. Built by a practitioner. For practitioners.</p>
+  </div>
+</section>
+
+<!-- ─── CONTENTS / TOC ─── -->
+<section id="contents" class="section section--alt">
+  <div class="wrap">
+    <span class="label">What's Inside</span>
+    <h2 class="contents__headline">22 Chapters. One Complete Advertising Operating System.</h2>
+
+    <div class="chapters-grid">
+      <!-- REPLACE WITH: Final chapter titles if any change before publishing -->
+      <div class="chapter"><span class="ch-num">01</span><span class="ch-title">The Architecture of a Meta Advertising System</span></div>
+      <div class="chapter"><span class="ch-num">02</span><span class="ch-title">Campaign Objectives: Choosing What Actually Matters</span></div>
+      <div class="chapter"><span class="ch-num">03</span><span class="ch-title">The Three Layers of Audience Architecture</span></div>
+      <div class="chapter"><span class="ch-num">04</span><span class="ch-title">Cold Traffic: Building Audiences That Convert</span></div>
+      <div class="chapter"><span class="ch-num">05</span><span class="ch-title">Warm Traffic: Retargeting That Actually Works</span></div>
+      <div class="chapter"><span class="ch-num">06</span><span class="ch-title">Hot Traffic: Converting What You've Already Built</span></div>
+      <div class="chapter"><span class="ch-num">07</span><span class="ch-title">Creative Strategy for Digital Product Sellers</span></div>
+      <div class="chapter"><span class="ch-num">08</span><span class="ch-title">The Retargeting Sequence Framework</span></div>
+      <div class="chapter"><span class="ch-num">09</span><span class="ch-title">Ad Copy That Sells Without Selling</span></div>
+      <div class="chapter"><span class="ch-num">10</span><span class="ch-title">The Learning Phase: How to Work With It, Not Against It</span></div>
+      <div class="chapter"><span class="ch-num">11</span><span class="ch-title">Budget Allocation Across Campaign Stages</span></div>
+      <div class="chapter"><span class="ch-num">12</span><span class="ch-title">Testing Frameworks That Produce Usable Data</span></div>
+      <div class="chapter"><span class="ch-num">13</span><span class="ch-title">Reading Your Data: What the Numbers Are Actually Telling You</span></div>
+      <div class="chapter"><span class="ch-num">14</span><span class="ch-title">Performance Benchmarks for Global Digital Markets</span></div>
+      <div class="chapter"><span class="ch-num">15</span><span class="ch-title">Advantage+ Shopping Campaigns: When and How to Use Them</span></div>
+      <div class="chapter"><span class="ch-num">16</span><span class="ch-title">Scaling Horizontally Without Breaking What Works</span></div>
+      <div class="chapter"><span class="ch-num">17</span><span class="ch-title">Scaling Vertically: Budget Increases That Don't Reset Results</span></div>
+      <div class="chapter"><span class="ch-num">18</span><span class="ch-title">Pixel Health and Conversion Signal Optimization</span></div>
+      <div class="chapter"><span class="ch-num">19</span><span class="ch-title">Landing Pages and the Meta-to-Sale Bridge</span></div>
+      <div class="chapter"><span class="ch-num">20</span><span class="ch-title">Diagnosing a Failing Campaign Without Panic</span></div>
+      <div class="chapter"><span class="ch-num">21</span><span class="ch-title">Maintaining a Running System: Audits and Maintenance</span></div>
+      <div class="chapter"><span class="ch-num">22</span><span class="ch-title">The Machine at Full Speed: What Consistent Results Look Like</span></div>
+    </div>
+
+    <p class="contents__closer">Every chapter is a functional unit. Together they form a machine.</p>
+  </div>
+</section>
+
+<!-- ─── WHO THIS IS FOR ─── -->
+<section id="who" class="section">
+  <div class="wrap">
+    <span class="label">This Is for You If</span>
+    <div class="who__cols">
+      <div class="who__card">
+        <span class="who__check">✓</span>
+        <p class="who__text">You sell a digital product, course, coaching program, or service online — and Meta is your primary or intended growth channel.</p>
+      </div>
+      <div class="who__card">
+        <span class="who__check">✓</span>
+        <p class="who__text">You are spending money on Meta ads without a structured system behind them — and results are inconsistent at best.</p>
+      </div>
+      <div class="who__card">
+        <span class="who__check">✓</span>
+        <p class="who__text">You are ready to stop consuming content about ads and start building a machine that runs without depending on luck.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── SOCIAL PROOF ─── -->
+<section id="proof" class="section section--alt">
+  <div class="wrap">
+    <span class="label">What People Are Saying</span>
+
+    <!-- REPLACE WITH: Real verified testimonials before publishing. Names, roles, and quotes below are placeholders. -->
+    <div class="testimonials">
+      <div class="t-card">
+        <p class="t-quote">"I've spent $12,000 on ads over two years without a real system. Chapter 3 alone showed me what I was missing in my audience architecture. I restructured my entire account in three days."</p>
+        <p class="t-name">James O.</p>
+        <p class="t-role">Course Creator · United Kingdom</p>
+      </div>
+      <div class="t-card">
+        <p class="t-quote">"The retargeting sequence framework in Chapter 8 is worth ten times the price of this guide. I implemented it in a week and saw my cost per acquisition drop by 40%."</p>
+        <p class="t-name">Priya M.</p>
+        <p class="t-role">Business Coach · Canada</p>
+      </div>
+      <div class="t-card">
+        <p class="t-quote">"Finally a guide written for people who actually sell digital products. Not e-commerce. Not theory. This is what running ads at scale actually looks like — documented clearly."</p>
+        <p class="t-name">Marcus T.</p>
+        <p class="t-role">Online Educator · Australia</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── AUTHOR ─── -->
+<section id="author" class="section">
+  <div class="author__wrap">
+    <span class="label">About the Author</span>
+    <h2 class="author__headline">Built by Someone Who Has Done the Work</h2>
+    <div class="author__body">
+      <p>Sufficient Grace is a Lagos-based entrepreneur and the founder of Sufficient Grace Ads (SGA) — a Meta advertising education brand — and Sufficient Grace Declutter (SGD), a structured secondhand marketplace that has served 42,000+ buyers and achieved 2,000%+ peak ROAS on Meta campaigns. Six years in business, built from the ground up through street-level commercial work before three years of structured, systematic Meta advertising across real campaigns with real spend.</p>
+      <p>This guide was not written from a whiteboard. It was built from the Ads Manager — through campaigns that worked, campaigns that failed, and the process of understanding exactly why. Sufficient Grace does not teach advertising as a concept. The systems in this guide are the ones currently running.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ─── PRICING ─── -->
+<section id="pricing" class="section section--alt">
+  <div class="wrap">
+    <span class="label">Get the System</span>
+    <h2 class="pricing__headline">The Meta Money Machine</h2>
+
+    <div class="pricing-card">
+      <!-- REPLACE WITH: Final confirmed price -->
+      <div class="pricing-card__price">$49</div>
+      <div class="pricing-card__delivery">One-time payment. Instant digital delivery.</div>
+
+      <ul class="pricing-card__items">
+        <li><span class="check-icon">✓</span> 22-chapter complete Meta advertising system (PDF)</li>
+        <li><span class="check-icon">✓</span> Campaign structure templates and frameworks</li>
+        <li><span class="check-icon">✓</span> Audience architecture across Cold, Warm, and Hot</li>
+        <li><span class="check-icon">✓</span> Testing and scaling systems built for digital products</li>
+        <li><span class="check-icon">✓</span> Performance benchmarks for global markets</li>
+        <li><span class="check-icon">✓</span> Lifetime access — yours to keep and reference</li>
+      </ul>
+
+      <p class="pricing-card__guarantee">30-day money-back guarantee. If this guide does not deliver what it promises, you get a full refund. No questions.</p>
+
+      <!-- REPLACE WITH: Actual checkout URL from Selar or payment processor -->
+      <a href="https://sgadsfixer.gumroad.com/l/qobis" class="btn btn--primary btn--full">Get Instant Access Now</a>
+      <p class="pricing-card__trust">Secure checkout &nbsp;·&nbsp; Instant download &nbsp;·&nbsp; 30-day guarantee</p>
+    </div>
+  </div>
+</section>
+
+<!-- ─── FAQ ─── -->
+<section id="faq" class="section">
+  <div class="wrap">
+    <span class="label">Common Questions</span>
+    <h2 class="sh" style="margin-bottom:28px;">Five Questions Before You Decide</h2>
+
+    <div class="faq-list">
+      <div class="faq-item">
+        <button class="faq-q" aria-expanded="false">
+          Is this for beginners or experienced advertisers?
+          <span class="faq-icon">+</span>
+        </button>
+        <div class="faq-a" role="region">
+          <div class="faq-a-inner">Both. The early chapters build the foundation correctly — without the shortcuts that cause problems later. The later chapters, on scaling, learning phase management, and Advantage+ Shopping Campaigns, are built for advertisers who have been running campaigns and want to understand why their results are inconsistent.</div>
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q" aria-expanded="false">
+          I'm not based in the US. Will this work for my market?
+          <span class="faq-icon">+</span>
+        </button>
+        <div class="faq-a" role="region">
+          <div class="faq-a-inner">Yes. The strategies, structures, and benchmarks in this guide are built for global markets. Examples are drawn from the US, UK, Canada, Australia, and emerging markets. The author runs campaigns across multiple geographies — the guide reflects that.</div>
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q" aria-expanded="false">
+          Is this about Facebook ads specifically or Instagram too?
+          <span class="faq-icon">+</span>
+        </button>
+        <div class="faq-a" role="region">
+          <div class="faq-a-inner">Both. Meta's advertising system runs across Facebook and Instagram from the same Ads Manager. Every strategy in this guide applies to both platforms simultaneously — because that's how the system actually works.</div>
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q" aria-expanded="false">
+          What if I've never run a Meta ad before?
+          <span class="faq-icon">+</span>
+        </button>
+        <div class="faq-a" role="region">
+          <div class="faq-a-inner">Start with Chapters 1–3 to build your foundation correctly from day one. The guide is written for implementation — you will know what to do after reading each chapter. The goal is never to impress you with complexity. It's to give you a working system.</div>
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q" aria-expanded="false">
+          What's your refund policy?
+          <span class="faq-icon">+</span>
+        </button>
+        <div class="faq-a" role="region">
+          <div class="faq-a-inner">30-day money-back guarantee. If you read this guide and do not believe it delivered what it promised, email the author for a full refund. No forms. No hoops. The guide has to earn its price — that's the standard it's held to.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── FINAL CTA ─── -->
+<section id="final" class="section section--dark">
+  <div class="wrap">
+    <h2 class="final__headline">You Have the Architecture Now.</h2>
+    <p class="final__sub">The only thing left is to build the machine.</p>
+    <!-- REPLACE WITH: Final price in button text, and actual checkout URL -->
+    <a href="https://sgadsfixer.gumroad.com/l/qobis" class="btn btn--gold">Get Instant Access — $49</a>
+    <p class="final__trust">30-day guarantee &nbsp;·&nbsp; Instant download &nbsp;·&nbsp; Sufficient Grace</p>
+  </div>
+</section>
+
+<!-- ─── FOOTER ─── -->
+<footer>
+  <div class="wrap">
+    <p class="footer__copy">© Sufficient Grace · The Meta Money Machine · First Edition</p>
+    <div class="footer__links">
+      <!-- REPLACE WITH: Actual privacy policy and terms URLs -->
+      <a href="#">Privacy Policy</a>
+      <a href="#">Terms</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // ─── STICKY NAV SHADOW ───
+  const nav = document.getElementById('nav');
+  window.addEventListener('scroll', () => {
+    nav.classList.toggle('scrolled', window.scrollY > 10);
+  }, { passive: true });
+
+  // ─── FAQ ACCORDION ───
+  document.querySelectorAll('.faq-q').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const item = btn.closest('.faq-item');
+      const answer = item.querySelector('.faq-a');
+      const isOpen = item.classList.contains('open');
+
+      // Close all
+      document.querySelectorAll('.faq-item').forEach(el => {
+        el.classList.remove('open');
+        el.querySelector('.faq-a').style.maxHeight = '0';
+        el.querySelector('.faq-q').setAttribute('aria-expanded', 'false');
+      });
+
+      // Open clicked if it was closed
+      if (!isOpen) {
+        item.classList.add('open');
+        answer.style.maxHeight = answer.scrollHeight + 'px';
+        btn.setAttribute('aria-expanded', 'true');
+      }
+    });
+  });
+</script>
+
+</body>
+</html>
