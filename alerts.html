@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chairside — Alerts</title>
+  <link rel="stylesheet" href="chairside.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-brand">
+    <span class="nav-logo">CHAIRSIDE</span>
+    <span class="nav-sub">Salon CRM</span>
+  </div>
+  <div class="nav-links">
+    <a href="dashboard.html" class="nav-link">
+      <svg viewBox="0 0 20 20" fill="currentColor" width="15" height="15"><path d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zM3 10a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H4a1 1 0 01-1-1v-6zM14 9a1 1 0 00-1 1v6a1 1 0 001 1h2a1 1 0 001-1v-6a1 1 0 00-1-1h-2z"/></svg>
+      Dashboard
+    </a>
+    <a href="clients.html" class="nav-link">
+      <svg viewBox="0 0 20 20" fill="currentColor" width="15" height="15"><path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z"/></svg>
+      Clients
+    </a>
+    <a href="appointments.html" class="nav-link">
+      <svg viewBox="0 0 20 20" fill="currentColor" width="15" height="15"><path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd"/></svg>
+      Appointments
+    </a>
+    <a href="alerts.html" class="nav-link active" id="notifLink">
+      <svg viewBox="0 0 20 20" fill="currentColor" width="15" height="15"><path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-3-3h6a3 3 0 01-3 3z"/></svg>
+      Alerts
+      <span class="notif-badge" hidden></span>
+    </a>
+  </div>
+</nav>
+
+<main class="main">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Alerts</h1>
+      <p class="page-sub" id="subline">—</p>
+    </div>
+    <div style="display:flex;gap:.5rem">
+      <button class="btn btn-ghost" id="btnMarkAll">Mark all read</button>
+      <button class="btn btn-danger" id="btnClear">Clear all</button>
+    </div>
+  </header>
+
+  <div class="section">
+    <div class="section-header">
+      <h2 class="section-title">Due for Rebooking</h2>
+    </div>
+    <div id="rebookList"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <h2 class="section-title">Activity</h2>
+    </div>
+    <div class="inventory-toolbar" style="margin-bottom:1.25rem">
+      <div class="filter-tabs" id="filterTabs">
+        <button class="filter-tab active" data-filter="all">All</button>
+        <button class="filter-tab" data-filter="unread">Unread</button>
+        <button class="filter-tab" data-filter="booked">Booked</button>
+        <button class="filter-tab" data-filter="status">Status changes</button>
+      </div>
+    </div>
+    <div id="notifList"></div>
+  </div>
+</main>
+
+<script src="chairside.js"></script>
+<script>
+  refreshNavBadge();
+
+  let currentFilter = 'all';
+
+  document.getElementById('filterTabs').addEventListener('click', e => {
+    const btn = e.target.closest('.filter-tab');
+    if (!btn) return;
+    document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = btn.dataset.filter;
+    render();
+  });
+
+  document.getElementById('btnMarkAll').addEventListener('click', () => {
+    markAllRead();
+    refreshNavBadge();
+    render();
+    showToast('All alerts marked as read', 'success');
+  });
+
+  document.getElementById('btnClear').addEventListener('click', async () => {
+    if (!getNotifications().length) return;
+    const ok = await confirmDialog({
+      title: 'Clear alerts?',
+      body: 'Remove all activity alerts? This cannot be undone.',
+      confirmLabel: 'Clear',
+      danger: true,
+    });
+    if (!ok) return;
+    clearNotifications();
+    refreshNavBadge();
+    render();
+    showToast('All alerts cleared', 'success');
+  });
+
+  function filtered() {
+    const notifs = getNotifications();
+    if (currentFilter === 'unread') return notifs.filter(n => !n.read);
+    if (currentFilter === 'booked') return notifs.filter(n => n.type === 'booked');
+    if (currentFilter === 'status') return notifs.filter(n => n.type === 'status');
+    return notifs;
+  }
+
+  function typeLabel(type) {
+    return type === 'status' ? 'Status' : type === 'booked' ? 'Booked' : 'System';
+  }
+
+  function renderRebook() {
+    const dueList = clientsDueForRebooking();
+    document.getElementById('rebookList').innerHTML = dueList.length
+      ? `<div class="timeline">${dueList.map(({ client, rebook }) => `
+          <div class="timeline-item">
+            <div class="card-avatar" style="margin-top:2px;">${initials(client.name)}</div>
+            <div class="timeline-body">
+              <div class="timeline-service"><a href="client.html?id=${client.id}">${esc(client.name)}</a></div>
+              <div class="timeline-meta">Last visit ${rebook.daysSince} days ago · due ${formatDate(rebook.dueDate)}</div>
+            </div>
+            <a href="appointment-form.html?clientId=${client.id}" class="btn btn-sm btn-primary">Rebook</a>
+          </div>`).join('')}</div>`
+      : `<div class="empty" style="padding:2rem;"><p>No clients are due for rebooking right now.</p></div>`;
+  }
+
+  function render() {
+    renderRebook();
+
+    const notifs = filtered();
+    const unread  = getNotifications().filter(n => !n.read).length;
+    const total   = getNotifications().length;
+    document.getElementById('subline').textContent = `${total} alert${total !== 1 ? 's' : ''} · ${unread} unread`;
+
+    const el = document.getElementById('notifList');
+
+    if (!notifs.length) {
+      el.innerHTML = `<div class="empty">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-3-3h6a3 3 0 01-3 3z"/></svg>
+        <h3>No alerts</h3>
+        <p>Alerts appear here when appointments are booked or their status changes.</p>
+      </div>`;
+      return;
+    }
+
+    el.innerHTML = `<div class="notif-list fade-in">${notifs.map(n => `
+      <div class="notif-item${n.read ? ' read' : ' unread'}" data-id="${esc(n.id)}" onclick="readNotif('${esc(n.id)}')">
+        <div class="notif-dot"></div>
+        <div class="notif-content">
+          <div class="notif-msg">${esc(n.message)}</div>
+          <div class="notif-meta">
+            <span class="notif-time">${timeAgo(n.createdAt)}</span>
+            <span class="notif-type type-${n.type}">${typeLabel(n.type)}</span>
+          </div>
+        </div>
+        ${n.clientId ? `<a href="client.html?id=${esc(n.clientId)}" class="btn btn-xs btn-ghost" onclick="event.stopPropagation()" title="View client">View</a>` : ''}
+      </div>`).join('')}
+    </div>`;
+  }
+
+  function readNotif(id) {
+    markRead(id);
+    const el = document.querySelector(`.notif-item[data-id="${id}"]`);
+    if (el) { el.classList.remove('unread'); el.classList.add('read'); }
+    refreshNavBadge();
+    const unread = getNotifications().filter(n => !n.read).length;
+    const total  = getNotifications().length;
+    document.getElementById('subline').textContent = `${total} alert${total !== 1 ? 's' : ''} · ${unread} unread`;
+  }
+
+  render();
+</script>
+</body>
+</html>
